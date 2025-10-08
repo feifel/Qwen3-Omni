@@ -1,0 +1,47 @@
+# docker-compose.yml
+services:
+  qwen3-omni:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: qwen3-omni:cu124
+    container_name: qwen3-omni
+    restart: unless-stopped
+
+    # Give the container access to your GPU
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: ["gpu"]
+
+    environment:
+      - HUGGINGFACE_HUB_CACHE=/opt/hf-cache
+      - HF_HOME=/opt/hf-cache
+      - LOAD_IN_4BIT=1
+      - GPU_MEM_CAP_GB=15
+      # Updated to use Qwen3-Omni-30B-A3B-Instruct with 4-bit quantization
+      - MODEL_PATH=Qwen/Qwen3-Omni-30B-A3B-Instruct
+      # Add your Hugging Face token here (required for gated models)
+      # Get your token from: https://huggingface.co/settings/tokens
+      - HF_TOKEN=${HF_TOKEN:-}
+      # Optional: tune threading
+      - OMP_NUM_THREADS=8
+      - TOKENIZERS_PARALLELISM=false
+      # Force unbuffered Python output for better logging
+      - PYTHONUNBUFFERED=1
+
+    volumes:
+      - ./cache:/opt/hf-cache
+      - ./data:/workspace/data
+
+    ports:
+      - "7860:7860"
+
+    # Helpful for large models / reduce shared memory issues
+    shm_size: "8gb"
+
+    # Useful for memory mapping performance
+    ulimits:
+      memlock: -1
+      stack: 67108864
